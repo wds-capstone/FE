@@ -1,28 +1,57 @@
-// import type { Stats, ThreatData, ProtocolData, TrafficData, RecentThreat } from '../types/types'
+import type {SystemStats} from '../types/types'
 
-// const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api'
+const API_BASE_URL = 'http://localhost:8000'
 
-// export const fetchStats = async (): Promise<Stats> => {
-//   const response = await fetch(`${API_BASE_URL}/stats`)
-//   return response.json()
-// }
+/**
+ * REST API: 현재 시스템 통계 조회
+ */
+export const fetchStats = async (): Promise<SystemStats> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/stats`)
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+    return await response.json()
+  } catch (error) {
+    console.error('Failed to fetch stats:', error)
+    throw error
+  }
+}
 
-// export const fetchThreatData = async (): Promise<ThreatData[]> => {
-//   const response = await fetch(`${API_BASE_URL}/threats`)
-//   return response.json()
-// }
+/**
+ * WebSocket 연결 생성
+ */
+export const createWebSocket = (
+  onMessage: (data: SystemStats) => void,
+  onError?: (error: Event) => void,
+  onClose?: () => void
+): WebSocket => {
+  const ws = new WebSocket(`ws://localhost:8000/ws`)
 
-// export const fetchProtocolData = async (): Promise<ProtocolData[]> => {
-//   const response = await fetch(`${API_BASE_URL}/protocols`)
-//   return response.json()
-// }
+  ws.onmessage = event => {
+    const data = JSON.parse(event.data) as SystemStats
+    onMessage(data)
+  }
 
-// export const fetchTrafficData = async (): Promise<TrafficData[]> => {
-//   const response = await fetch(`${API_BASE_URL}/traffic`)
-//   return response.json()
-// }
+  if (onError) {
+    ws.onerror = onError
+  }
 
-// export const fetchRecentThreats = async (): Promise<RecentThreat[]> => {
-//   const response = await fetch(`${API_BASE_URL}/recent-threats`)
-//   return response.json()
-// }
+  if (onClose) {
+    ws.onclose = onClose
+  }
+
+  return ws
+}
+
+/**
+ * 서버 상태 확인
+ */
+export const checkServerHealth = async (): Promise<boolean> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/`)
+    return response.ok
+  } catch {
+    return false
+  }
+}
